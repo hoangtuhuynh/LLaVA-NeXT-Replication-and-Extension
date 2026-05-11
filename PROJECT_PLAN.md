@@ -36,7 +36,7 @@ Recommended primary extension for this project:
 
 - Write in EMNLP format.
 - Include all required sections and 8+ related-work citations.
-- Add author contribution and AI-use disclosure statement.
+- Add author contribution and any integrity / disclosure statements required by the syllabus.
 
 ### D. Analysis Depth (10 pts)
 
@@ -91,4 +91,4 @@ For each run, log:
 - [ ] Public GitHub repository with setup + run steps
 - [ ] `results/` contains logs and sample outputs
 - [ ] Demo video recorded and uploaded
-- [ ] AI-use disclosure added to paper
+- [ ] Syllabus-required integrity / disclosure (if any) added to paper

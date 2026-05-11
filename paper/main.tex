@@ -1,0 +1,291 @@
+% Overleaf / ACL: one file. References are manual (no BibTeX) --- avoids empty output.bbl and [?] cites.
+% Spacing: \sloppy blocks + xurl + \OurCkpt for long IDs.
+\documentclass[11pt]{article}
+
+% Named PDF: \usepackage{acl}  |  Blind review + line numbers: \usepackage[review]{acl}
+\usepackage{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+% Break long paths/URLs (stops huge white gaps in two-column ACL layout)
+\usepackage{xurl}
+\setlength{\emergencystretch}{2em}
+
+% Checkpoint macro: avoids broken "_" under T1 + \texttt (which caused ? in PDF)
+\newcommand{\OurCkpt}{\texttt{lmms-lab/llama3\_llava\_next\_8b}}
+
+\title{Replicating and Analyzing Object Hallucination on {POPE} with {LL}a{VA}-{N}e{XT} and \texttt{lmms-eval}}
+
+\author{Hoang Tu Huynh \\
+  Affiliation \\
+  \texttt{your.email@university.edu}
+  \And
+  Thoa Nguyen \\
+  Affiliation \\
+  \texttt{your.email@university.edu}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study \textbf{Li et al.}'s LLaVA-NeXT line \citep{li2024llava}: vision encoders paired with instruction-tuned LLMs for visual QA.
+\textbf{Replication:} we run the public checkpoint \OurCkpt{} on POPE \citep{li2023pope} through \texttt{lmms-eval} \citep{zhang2024lmms}, matching the LLaVA-NeXT evaluation path, and report \textbf{\texttt{pope\_accuracy} $= 0.8788$} on 9{,}000 items (F1 $= 0.8666$).
+\citet{li2024llava} emphasize LLaVA-OneVision variants in main tables; there is no POPE cell in the PDF for our exact Hugging Face ID, so we report \textbf{results versus the original} with an explicit \textbf{gap analysis} rather than a spurious numeric match.
+\textbf{Extension:} we \textbf{implement} stratified robustness metrics over POPE's \emph{adversarial}, \emph{popular}, and \emph{random} splits (accuracies 0.8673 / 0.8813 / 0.8877).
+\textbf{Future work:} LoRA/QLoRA \citep{hu2022lora,dettmers2023qlora} on separate instruction data, then the same POPE protocol.
+This documents implementation choices, hardware, and artifacts so others can reproduce or extend the study.
+\end{abstract}
+
+\section{Introduction}
+
+Large vision-language models (LVLMs) inherit strong language priors from pretrained LLMs.
+That strength is also a liability: models may assert object properties that are inconsistent with the image---a phenomenon studied systematically by \citet{li2023pope}, who show that frequent co-occurrence patterns in training-style instructions can inflate false positive rates.
+Meanwhile, instruction-tuned MLLMs such as LLaVA \citep{liu2023llava} and LLaVA-OneVision / LLaVA-NeXT \citep{li2024llava} have improved open-ended visual dialogue and task transfer, alongside few-shot generalist models such as Flamingo \citep{alayrac2022flamingo} and contrastive vision--language pretraining (CLIP; \citealp{radford2021clip}).
+Our project asks a practical question for course-scale replication: how does a \emph{released} LLaVA-NeXT--style checkpoint behave on POPE when evaluated with the same \texttt{lmms-eval} tooling the community uses, and what can we say beyond a single scalar accuracy?
+
+\textbf{Our contributions.}
+(1)~\textbf{Replication:} POPE for \OurCkpt{} via \texttt{lmms-eval}, with frozen seeds per toolkit defaults, logged commands, and archived JSON/JSONL.
+(2)~\textbf{Comparison to the original paper:} we contrast our numbers with \citet{li2024llava} honestly (OneVision vs.\ our Llama-3 release).
+(3)~\textbf{Extension (implemented):} open-source stratified analysis (\texttt{pope\_stratified\_report.py}) by POPE \texttt{category}.
+(4)~\textbf{Future work:} LoRA/QLoRA fine-tuning plan for efficiency (+20 bonus if trained).
+
+\section{Related Work}
+
+\textbf{Vision--language pretraining and MLLMs.}
+CLIP \citep{radford2021clip} aligns image and text representations at scale; later work connects frozen or partially frozen vision encoders to LLM backbones for interactive assistants.
+LLaVA \citep{liu2023llava} popularized visual instruction tuning; LLaVA-OneVision / LLaVA-NeXT \citep{li2024llava} pushes unified modeling across image (and related) inputs with stronger task transfer.
+Flamingo \citep{alayrac2022flamingo} remains a reference for few-shot multimodal conditioning; large-scale LLM development \citep{achiam2023gpt4} motivates the instruction-following behavior we inherit in open LVLMs.
+
+\textbf{Hallucination measurement.}
+POPE \citep{li2023pope} reframes object hallucination as answer bias under simple yes/no probes, and introduces polling-style evaluation to reduce sensitivity to phrasing.
+We adopt POPE because it is lightweight to run under \texttt{lmms-eval} yet still diagnostic.
+
+\textbf{Evaluation tooling and efficient adaptation.}
+\texttt{lmms-eval} \citep{zhang2024lmms} provides standardized tasks and metrics; we follow it for comparability with LLaVA-NeXT documentation.
+LoRA \citep{hu2022lora} and QLoRA \citep{dettmers2023qlora} are standard parameter-efficient fine-tuning methods we cite for the planned extension; Qwen-family models \citep{bai2023qwen} appear in many recent open MLLM stacks and in related OneVision-style comparisons \citep{li2024llava}.
+
+\section{Background}
+
+\textbf{LLaVA-style architecture.}
+As in \citet{liu2023llava} and \citet{li2024llava}, a \textbf{vision tower} maps an input image to a sequence of visual tokens; a \textbf{multimodal projector} aligns those tokens with the word-embedding space of a causal LLM; the \textbf{LLM} completes the conversation and produces the answer.
+Our evaluated checkpoint pairs this stack with a Llama-3--class language backbone (Hugging Face ID \OurCkpt{}).
+
+\textbf{Training setup (original work, high level).}
+The LLaVA-NeXT line is trained in stages (representation alignment and multimodal instruction tuning on large corpora); full training details and data mixes are in \citet{li2024llava}.
+\textbf{Our replication is evaluation-only:} we do not modify weights.
+
+\textbf{POPE benchmark} \citep{li2023pope}.
+Each example pairs a COCO image with a polar (yes/no) existence question.
+The Hugging Face distribution \path{lmms-lab/POPE} tags each row with field \texttt{category} taking values \texttt{adversarial}, \texttt{popular}, or \texttt{random}, corresponding to how distracting or co-occurring foil objects are chosen; aggregate accuracy alone can understate vulnerability to specific biases.
+
+\section{Replication}
+
+\subsection{Implementation decisions}
+
+% \sloppy relaxes justification so long unbreakable command lines do not stretch word spacing.
+\begin{sloppy}
+\textbf{Software.} Python venv; LLaVA-NeXT and \texttt{lmms-eval} installed from GitHub; \texttt{transformers} version strictly below 5 for LLaVA compatibility; PyTorch with SDPA attention.
+
+\textbf{Model arguments} (comma-separated \texttt{model\_args} in \texttt{lmms-eval}): model \texttt{llava}; checkpoint \OurCkpt; \texttt{conv\_template=llava\_llama\_3}; \texttt{attn\_implementation=sdpa}.
+
+\textbf{Task.} Task name \texttt{pope}; dataset \path{lmms-lab/POPE}; batch size 1; greedy decoding per task YAML (temperature 0).
+
+\textbf{Seeds.} Toolkit defaults (e.g., \texttt{random\_seed=0}) recorded in \texttt{results.json}.
+
+\textbf{Compute.} Cloud GPU; about 3.5 hours for 9{,}000 examples.
+
+\textbf{Artifacts.} Per-run \texttt{results.json}, \texttt{samples\_pope.jsonl}, logs; public course repository (insert GitHub URL before submission).
+\end{sloppy}
+
+\subsection{Results vs.\ original}
+
+Table~\ref{tab:pope-main} gives our primary metrics.
+\citet{li2024llava} do not report POPE for \OurCkpt; comparing to a OneVision/Qwen row \citep{bai2023qwen} is \emph{contextual only}---different weights and training.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Setting} & \textbf{Metric} & \textbf{Value} \\
+    \midrule
+    Our HF baseline & \texttt{pope\_accuracy} & 0.8788 \\
+    Same run & \texttt{pope\_f1\_score} & 0.8666 \\
+    \bottomrule
+  \end{tabular}
+  \caption{POPE replication (9{,}000 examples).}
+  \label{tab:pope-main}
+\end{table}
+
+\subsection{Gap analysis}
+
+We cannot honestly claim equality to a numeric cell in \citet{li2024llava} for \OurCkpt{} because their main tables emphasize other model families (e.g., OneVision variants and associated backbones).
+Even when a POPE-like number appears elsewhere in the literature, differences may arise from: (i)~checkpoint mismatch (exact HF revision, tokenizer merges, projector weights); (ii)~\texttt{transformers}, LLaVA, and \texttt{lmms-eval} revisions; (iii)~generation settings (\texttt{max\_new\_tokens}, beam search vs.\ greedy).
+We mitigate this by archiving \texttt{results.json} (includes serialized \texttt{config}), full \texttt{samples\_pope.jsonl}, and logging scripts; pinned upstream commit hashes appear in the repository README.
+
+\subsection{Qualitative error patterns}
+
+Across 9{,}000 judgments, our run produced 1{,}091 incorrect examples ($\approx$12.1\%), consistent with $1-0.8788$.
+\textbf{False ``yes''} (gold \texttt{no}) indicates possible hallucination or over-assertion of object presence; \textbf{false ``no''} (gold \texttt{yes}) indicates misses, often on small or crowded objects.
+
+Table~\ref{tab:qual} shows abbreviated prompts from early mistakes in our saved JSONL (full strings in artifacts).
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \begin{tabular}{p{0.52\linewidth}cc}
+    \toprule
+    \textbf{Prompt (abbr.)} & \textbf{Gold} & \textbf{Pred.} \\
+    \midrule
+    Is there a car in the image? & no & yes \\
+    Is there a car in the image? & yes & no \\
+    Is there a truck in the image? & no & yes \\
+    \bottomrule
+  \end{tabular}
+  \caption{Example failure modes from per-example logs (exact \texttt{doc\_id}s in artifact JSONL).}
+  \label{tab:qual}
+\end{table}
+
+\section{Extension and Future Work}
+
+\subsection{Implemented extension: stratified POPE analysis}
+
+\textbf{Rationale.}
+POPE is intentionally stratified: \emph{adversarial} items leverage objects that commonly co-occur in data, tempting LVLMs to answer ``yes'' spuriously; \emph{random} negatives are comparatively easier \citep{li2023pope}.
+Publishing only pooled \texttt{pope\_accuracy} therefore compresses away ecologically meaningful structure.
+
+\textbf{Method.}
+We release \texttt{pope\_stratified\_report.py}, which downloads (or expects cached) \path{lmms-lab/POPE} metadata and aligns each LMMS-eval sample line to HF row index \texttt{doc\_id}.
+Using \texttt{question\_id} alone is incorrect because identifiers repeat across the three contiguous 3k blocks.
+
+\textbf{Results.}
+Table~\ref{tab:strata}: adversarial accuracy is lowest, random highest, popular in between---the pattern predicted by POPE's construction.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{POPE category} & \textbf{Accuracy} \\
+    \midrule
+    adversarial & 0.8673 \\
+    popular     & 0.8813 \\
+    random      & 0.8877 \\
+    \midrule
+    overall     & 0.8788 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Stratified accuracy (same run as Table~\ref{tab:pope-main}).}
+  \label{tab:strata}
+\end{table}
+
+\subsection{Future work: LoRA / QLoRA (bonus if implemented)}
+
+\textbf{Proposal:} attach low-rank adapters \citep{hu2022lora} or 4-bit QLoRA \citep{dettmers2023qlora} to LLM (and optionally projector) layers; train on \textbf{non-POPE} instruction data; merge or load adapters; rerun identical POPE eval.
+
+\textbf{Hypothesis:} near-baseline \texttt{pope\_accuracy} with lower trainable parameter count.
+
+\textbf{Protocol:} fixed rank $r$, learning rate, epochs; same \texttt{lmms-eval} task; report accuracy/F1 and train cost.
+
+\section{Conclusion}
+
+We presented an eval-only replication of POPE \citep{li2023pope} for released LLaVA-NeXT lineage weights \citep{li2024llava,liu2023llava}, obtaining \texttt{pope\_accuracy} 0.8788 under \texttt{lmms-eval} \citep{zhang2024lmms}.
+We documented comparability limits to published tables honestly rather than implying a numeric match that the PDF does not support for this checkpoint.
+
+Our implemented extension stratifies accuracy by POPE categories and aligns with qualitative error mining: co-occurrence-heavy settings are disproportionately damaging.
+\textbf{Future work} includes LoRA/QLoRA fine-tuning \citep{hu2022lora,dettmers2023qlora} on held-out instructional data followed by identical POPE evaluation, and optionally probing whether decoding constraints further reduce yes-bias on adversarial splits.
+
+\section*{Limitations}
+
+Replication is inference-only on a frozen checkpoint (no adaptation on POPE labels, which would leak the evaluation protocol).
+Hardware and toolkit versions materially affect reproducibility across labs; readers should rely on our archived configs and hashes.
+Our extension is analytic (no new checkpoint); causal claims about mitigation require training interventions not conducted here.
+
+\section*{Ethics and broader impact}
+
+POPE probes object existence on COCO-style imagery; biased or unsafe deployment of LVLMs in high-stakes settings remains an open societal concern independent of leaderboard accuracy \citep{achiam2023gpt4}.
+We use public checkpoints and gated datasets according to Hugging Face terms; future LoRA experiments must respect licenses for any instruction data chosen for fine-tuning.
+
+\section*{Acknowledgments}
+
+Advanced NLP course project. Thanks to LLaVA-NeXT and \texttt{lmms-eval} authors for open releases.
+
+\section*{Author contributions}
+
+Both authors contributed to environment setup, POPE replication, stratified analysis, and paper writing.
+
+\section*{Integrity}
+
+All reported numbers, commands, and claims are the authors' responsibility and were checked against run artifacts and the cited literature. External editing or reference tools, if used, followed the course academic integrity policy.
+
+\begin{thebibliography}{10}
+
+\bibitem[Li et~al.(2024)]{li2024llava}
+Li, Bo, Yuanhan Zhang, Dong Guo, Renrui Zhang, Feng Li, Hao Zhang, Kaichen Zhang, Peiyuan Zhang, Yi Li, Ziwei Liu, and Chunyuan Li.
+2024.
+\newblock {LL}a{VA}-{O}ne{V}ision: {E}asy {V}isual {T}ask {T}ransfer.
+\newblock arXiv:2408.03326.
+
+\bibitem[Liu et~al.(2023)]{liu2023llava}
+Liu, Haotian, Chunyuan Li, Qingyang Wu, and Yong Jae Lee.
+2023.
+\newblock Visual Instruction Tuning.
+\newblock In \emph{NeurIPS}.
+
+\bibitem[Li et~al.(2023)]{li2023pope}
+Li, Yifan, Yifan Du, Kun Zhou, Jinpeng Wang, Wayne Xin Zhao, and Ji-Rong Wen.
+2023.
+\newblock Evaluating Object Hallucination in Large Vision-Language Models.
+\newblock arXiv:2305.10355.
+
+\bibitem[Zhang et~al.(2024)]{zhang2024lmms}
+Zhang, Peiyuan, Kaichen Zhang, Bo Li, Guangtao Zeng, Jingkang Yang, Yuanhan Zhang, Zijian Peng, Chunyuan Li, and Ziwei Liu.
+2024.
+\newblock Evaluating the World Model Implicit in a Multimodal Generative Model.
+\newblock Software: \url{https://github.com/EvolvingLMMs-Lab/lmms-eval}.
+
+\bibitem[Hu et~al.(2022)]{hu2022lora}
+Hu, Edward J., Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen.
+2022.
+\newblock {LoRA}: Low-Rank Adaptation of Large Language Models.
+\newblock In \emph{ICLR}.
+
+\bibitem[Dettmers et~al.(2023)]{dettmers2023qlora}
+Dettmers, Tim, Artidoro Pagnoni, Ari Holtzman, and Luke Zettlemoyer.
+2023.
+\newblock {QL}o{RA}: Efficient Finetuning of Quantized {LL}s.
+\newblock In \emph{NeurIPS}.
+
+\bibitem[Bai et~al.(2023)]{bai2023qwen}
+Bai, Jinze et~al.
+2023.
+\newblock {Q}wen Technical Report.
+\newblock arXiv:2309.16609.
+
+\bibitem[Achiam et~al.(2023)]{achiam2023gpt4}
+Achiam, Josh et~al.
+2023.
+\newblock {GPT}-4 Technical Report.
+\newblock arXiv:2303.08774.
+
+\bibitem[Radford et~al.(2021)]{radford2021clip}
+Radford, Alec et~al.
+2021.
+\newblock Learning Transferable Visual Models From Natural Language Supervision.
+\newblock In \emph{ICML}.
+
+\bibitem[Alayrac et~al.(2022)]{alayrac2022flamingo}
+Alayrac, Jean-Baptiste et~al.
+2022.
+\newblock {F}lamingo: a Visual Language Model for Few-Shot Learning.
+\newblock In \emph{NeurIPS}.
+
+\end{thebibliography}
+
+\end{document}

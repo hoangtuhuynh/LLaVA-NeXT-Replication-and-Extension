@@ -62,7 +62,7 @@ Logs and samples go under `results/pope_<timestamp>/` (see script).
 
 ## Compare to Li et al. (2024)
 
-In your paper, cite the **exact table row** from the PDF (model variant + POPE score). Your table should report **paper** vs **your** `pope_accuracy` under the same checkpoint family when possible.
+Li et al. (2024) centers on **LLaVA-OneVision**; there is **no** POPE row in the PDF for **`lmms-lab/llama3-llava-next-8b`**. In the PDF, cite Li et al. for **method and task framing**, report **your** `lmms-eval` **`pope_accuracy`**, and add a short **comparability** paragraph (checkpoint ID, POPE split, toolkit versions)—see **`README.md` → “Replication gap / comparability”**. If you find an official POPE score for this HF model elsewhere, add it with a link; do not reuse a different backbone’s table cell.
 
 ## Windows + `pip install lmms-eval` (task YAMLs)
 
@@ -82,7 +82,7 @@ The default checkpoint **`lmms-lab/llama3-llava-next-8b`** needs roughly **16GB+
 **Practical options (pick one and document in your paper’s Replication section):**
 
 - Run the same `eval_pope` command on a **machine with enough VRAM** (lab server, cloud GPU, etc.) and archive logs under `results/`.
-- Keep **`PRETRAINED` / `CONV_TEMPLATE` aligned** with the exact Li et al. row you cite; if you must use a smaller variant for local debugging only, do **not** report those numbers as the main replication—use them only for pipeline checks (`LIMIT` smoke tests).
+- Keep **`PRETRAINED` / `CONV_TEMPLATE` aligned** with the HF release you report; if you must use a smaller variant for local debugging only, do **not** report those numbers as the main replication—use them only for pipeline checks (`LIMIT` smoke tests).
 
 ## Known pitfall
 
