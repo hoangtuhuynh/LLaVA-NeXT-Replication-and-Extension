@@ -36,7 +36,7 @@
 \begin{abstract}
 We study \textbf{Li et al.}'s LLaVA-NeXT line \citep{li2024llava}: vision encoders paired with instruction-tuned LLMs for visual QA.
 \textbf{Replication:} we run the public checkpoint \OurCkpt{} on POPE \citep{li2023pope} through \texttt{lmms-eval} \citep{zhang2024lmms}, matching the LLaVA-NeXT evaluation path, and report \textbf{\texttt{pope\_accuracy} $= 0.8788$} on 9{,}000 items (F1 $= 0.8666$).
-\citet{li2024llava} emphasize LLaVA-OneVision variants in main tables; there is no POPE cell in the PDF for our exact Hugging Face ID, so we report \textbf{results versus the original} with an explicit \textbf{gap analysis} rather than a spurious numeric match.
+\citet{li2024llava} emphasize LLaVA-OneVision variants in main tables; there is no POPE cell in the PDF for our exact Hugging Face ID, so we report \textbf{results versus the original} with an explicit \textbf{gap analysis} rather than an unsupported numeric match.
 \textbf{Extension:} we \textbf{implement} stratified robustness metrics over POPE's \emph{adversarial}, \emph{popular}, and \emph{random} splits (accuracies 0.8673 / 0.8813 / 0.8877).
 \textbf{Future work:} LoRA/QLoRA \citep{hu2022lora,dettmers2023qlora} on separate instruction data, then the same POPE protocol.
 This documents implementation choices, hardware, and artifacts so others can reproduce or extend the study.
@@ -51,14 +51,14 @@ Our project asks a practical question for course-scale replication: how does a \
 
 \textbf{Our contributions.}
 (1)~\textbf{Replication:} POPE for \OurCkpt{} via \texttt{lmms-eval}, with frozen seeds per toolkit defaults, logged commands, and archived JSON/JSONL.
-(2)~\textbf{Comparison to the original paper:} we contrast our numbers with \citet{li2024llava} honestly (OneVision vs.\ our Llama-3 release).
+(2)~\textbf{Comparison to the original paper:} we contrast our numbers with \citet{li2024llava} explicitly (OneVision vs.\ our Llama-3 release).
 (3)~\textbf{Extension (implemented):} open-source stratified analysis (\texttt{pope\_stratified\_report.py}) by POPE \texttt{category}.
 (4)~\textbf{Future work:} LoRA/QLoRA fine-tuning plan for efficiency (+20 bonus if trained).
 
 \section{Related Work}
 
 \textbf{Vision--language pretraining and MLLMs.}
-CLIP \citep{radford2021clip} aligns image and text representations at scale; later work connects frozen or partially frozen vision encoders to LLM backbones for interactive assistants.
+CLIP \citep{radford2021clip} aligns image and text representations at scale; later work connects frozen or partially frozen vision encoders to LLM backbones for interactive visual-language systems.
 LLaVA \citep{liu2023llava} popularized visual instruction tuning; LLaVA-OneVision / LLaVA-NeXT \citep{li2024llava} pushes unified modeling across image (and related) inputs with stronger task transfer.
 Flamingo \citep{alayrac2022flamingo} remains a reference for few-shot multimodal conditioning; large-scale LLM development \citep{achiam2023gpt4} motivates the instruction-following behavior we inherit in open LVLMs.
 
@@ -125,7 +125,7 @@ Table~\ref{tab:pope-main} gives our primary metrics.
 
 \subsection{Gap analysis}
 
-We cannot honestly claim equality to a numeric cell in \citet{li2024llava} for \OurCkpt{} because their main tables emphasize other model families (e.g., OneVision variants and associated backbones).
+We do not claim equality to a numeric cell in \citet{li2024llava} for \OurCkpt{} because their main tables emphasize other model families (e.g., OneVision variants and associated backbones).
 Even when a POPE-like number appears elsewhere in the literature, differences may arise from: (i)~checkpoint mismatch (exact HF revision, tokenizer merges, projector weights); (ii)~\texttt{transformers}, LLaVA, and \texttt{lmms-eval} revisions; (iii)~generation settings (\texttt{max\_new\_tokens}, beam search vs.\ greedy).
 We mitigate this by archiving \texttt{results.json} (includes serialized \texttt{config}), full \texttt{samples\_pope.jsonl}, and logging scripts; pinned upstream commit hashes appear in the repository README.
 
@@ -157,8 +157,8 @@ Table~\ref{tab:qual} shows abbreviated prompts from early mistakes in our saved 
 \subsection{Implemented extension: stratified POPE analysis}
 
 \textbf{Rationale.}
-POPE is intentionally stratified: \emph{adversarial} items leverage objects that commonly co-occur in data, tempting LVLMs to answer ``yes'' spuriously; \emph{random} negatives are comparatively easier \citep{li2023pope}.
-Publishing only pooled \texttt{pope\_accuracy} therefore compresses away ecologically meaningful structure.
+POPE is intentionally stratified: \emph{adversarial} items use objects that commonly co-occur in data, increasing the chance of false ``yes'' answers; \emph{random} negatives are comparatively easier \citep{li2023pope}.
+Publishing only pooled \texttt{pope\_accuracy} therefore hides category-level behavior.
 
 \textbf{Method.}
 We release \texttt{pope\_stratified\_report.py}, which downloads (or expects cached) \path{lmms-lab/POPE} metadata and aligns each LMMS-eval sample line to HF row index \texttt{doc\_id}.
@@ -196,7 +196,7 @@ Table~\ref{tab:strata}: adversarial accuracy is lowest, random highest, popular 
 \section{Conclusion}
 
 We presented an eval-only replication of POPE \citep{li2023pope} for released LLaVA-NeXT lineage weights \citep{li2024llava,liu2023llava}, obtaining \texttt{pope\_accuracy} 0.8788 under \texttt{lmms-eval} \citep{zhang2024lmms}.
-We documented comparability limits to published tables honestly rather than implying a numeric match that the PDF does not support for this checkpoint.
+We documented comparability limits to published tables rather than implying a numeric match that the PDF does not support for this checkpoint.
 
 Our implemented extension stratifies accuracy by POPE categories and aligns with qualitative error mining: co-occurrence-heavy settings are disproportionately damaging.
 \textbf{Future work} includes LoRA/QLoRA fine-tuning \citep{hu2022lora,dettmers2023qlora} on held-out instructional data followed by identical POPE evaluation, and optionally probing whether decoding constraints further reduce yes-bias on adversarial splits.

@@ -1,94 +1,153 @@
-# Project Plan - LLaVA-NeXT Replication & Extension
+# Project Plan - LLaVA-NeXT Replication and Extension
 
-## 1) Scope and Success Criteria
+## Scope
+
+The project replicates a POPE evaluation result for a released LLaVA-NeXT checkpoint and adds a stratified robustness analysis.
+
+## Replication
+
+- **Benchmark:** POPE
+- **Dataset:** `lmms-lab/POPE`
+- **Toolkit:** `lmms-eval`
+- **Model:** `lmms-lab/llama3-llava-next-8b`
+- **Primary metric:** `pope_accuracy`
+- **Result:** `0.8788`
+
+The original Li et al. (2024) paper focuses on LLaVA-OneVision results and does not provide a POPE row for this exact Hugging Face checkpoint. The paper reports this as a comparability gap.
+
+## Extension
+
+The extension reports POPE accuracy by category:
+
+- adversarial
+- popular
+- random
+
+Implemented script:
+
+```bash
+python scripts/pope_stratified_report.py path/to/*_samples_pope.jsonl
+```
+
+Extension results:
+
+| Category | Accuracy |
+|---|---:|
+| adversarial | 0.8673 |
+| popular | 0.8813 |
+| random | 0.8877 |
+| overall | 0.8788 |
+
+## Deliverables
+
+- [x] Replication run and results
+- [x] Stratified extension script
+- [x] Error analysis notes
+- [x] EMNLP/ACL-style paper source
+- [ ] Public GitHub repository finalized
+- [ ] Demo video recorded
+
+## Notes
+
+Artifacts are stored in `pope_run_artifacts.zip` and documented in `docs/RESULTS_ARTIFACTS.md`.
+# Project Plan - LLaVA-NeXT Replication and Extension
+
+## 1. Scope and Success Criteria
 
 ### Replication Objective
 
-Reproduce one core result from LLaVA-NeXT / LLaVA-OneVision on a selected benchmark split using the public training and evaluation recipe, with transparent reporting of any result gap due to compute/data constraints.
+Reproduce one evaluation result from the LLaVA-NeXT / LLaVA-OneVision line under a documented setup.
 
-**Locked benchmark:** **POPE** (object hallucination probe), evaluated with **`lmms-eval`** task `pope` and dataset `lmms-lab/POPE`, following [LLaVA-NeXT evaluation docs](https://github.com/LLaVA-VL/LLaVA-NeXT/blob/main/docs/LLaVA-NeXT.md). **Primary metric:** **`pope_accuracy`** (report F1 / yes-ratio if useful). Runbook: `docs/POPE_REPLICATION.md`, scripts: `scripts/eval_pope.sh` or `scripts/eval_pope.ps1`.
+**Locked benchmark:** POPE, evaluated with `lmms-eval` task `pope` and dataset `lmms-lab/POPE`.  
+**Primary metric:** `pope_accuracy`.  
+**Runbook:** `docs/POPE_REPLICATION.md`.  
+**Scripts:** `scripts/eval_pope.sh`, `scripts/eval_pope.ps1`.
 
 ### Extension Objective
 
-Propose (and optionally implement) one meaningful extension beyond hyperparameter tuning.
+Add one non-trivial extension beyond a single aggregate score.
 
-Recommended primary extension for this project:
+Implemented extension:
 
-- **Efficiency-focused extension:** parameter-efficient fine-tuning (for example, LoRA/QLoRA) and/or reduced visual token strategy to improve performance-per-FLOP.
+- **Stratified POPE robustness:** report accuracy separately for `adversarial`, `popular`, and `random` POPE categories using `scripts/pope_stratified_report.py`.
 
-## 2) Rubric-Mapped Work Packages
+Optional future work:
 
-### A. Replication Fidelity (15 pts)
+- LoRA / QLoRA fine-tuning on non-POPE instruction data, followed by the same POPE evaluation protocol.
 
-- Pin exact code commit used from official repository.
-- Define benchmark, metric, and preprocessing pipeline.
-- Run baseline train/eval with fixed seeds.
-- Report original vs reproduced numbers with gap analysis.
+## 2. Rubric-Mapped Work Packages
 
-### B. Extension Plan Quality (20 pts)
+### A. Replication Fidelity
 
-- Clearly motivate extension with expected trade-offs.
-- Define implementation design and measurable hypothesis.
-- Specify evaluation protocol and acceptance criteria.
-- If implemented, compare against baseline with the same data split.
+- Define benchmark, metric, checkpoint, and evaluation command.
+- Run the baseline evaluation.
+- Report our result and explain comparability with the original paper.
 
-### C. Paper Writing (15 pts)
+### B. Extension Quality
 
-- Write in EMNLP format.
-- Include all required sections and 8+ related-work citations.
-- Add author contribution and any integrity / disclosure statements required by the syllabus.
+- Motivate the extension.
+- Define the implementation.
+- Report extension results against the same baseline run.
 
-### D. Analysis Depth (10 pts)
+### C. Paper Writing
 
-- Include at least one of: qualitative examples, failure analysis, ablation.
-- Document where model fails (for example: OCR-heavy prompts, counting, tiny objects).
+- Use EMNLP / ACL format.
+- Include required sections.
+- Cite at least eight relevant works.
+- Include author contribution and any syllabus-required integrity statement.
 
-### E. Code Quality & Repo (10 pts)
+### D. Analysis Depth
 
-- Public repository with clear README and runnable scripts.
-- Clean imports, comments for non-obvious logic, reproducible environment.
-- Store logs/sample outputs from at least one full run in `results/`.
+- Include qualitative error examples.
+- Report where the model fails.
+- Include stratified POPE analysis.
 
-## 3) Suggested Timeline
+### E. Code Quality and Repo
+
+- Provide clear README and runnable scripts.
+- Keep environment setup reproducible.
+- Store logs and artifacts from at least one full run.
+
+## 3. Timeline
 
 ### Week 1 - Setup and Baseline
 
-- Benchmark and metrics are fixed: **POPE** + **pope_accuracy** (see `docs/POPE_REPLICATION.md`).
-- Set up environment: LLaVA-NeXT + lmms-eval + GPU drivers; pin upstream commit in README.
-- Run smoke test (small `--limit` if lmms-eval supports it, or partial run) then full POPE eval; archive logs under `results/`.
+- Set up environment.
+- Install LLaVA-NeXT and `lmms-eval`.
+- Run POPE evaluation and archive outputs.
 
 ### Week 2 - Analysis and Extension
 
-- Perform error analysis on baseline outputs.
-- Write extension plan with implementation sketch.
-- Optionally implement extension prototype and run comparison.
+- Run error analysis.
+- Implement stratified POPE reporting.
+- Document extension results.
 
 ### Week 3 - Finalization
 
-- Complete EMNLP-format paper draft and figures/tables.
-- Clean repository, verify run instructions from scratch.
-- Record 5-10 minute demo video with shared narration.
+- Finish paper.
+- Clean repository.
+- Record demo video.
+- Push public GitHub repository.
 
-## 4) Experiment Tracking Template
+## 4. Experiment Tracking Template
 
 For each run, log:
 
-- Date/time
-- Git commit hash
-- Command used
-- Dataset version/split
-- GPU and runtime
-- Key hyperparameters
-- Final metric(s)
-- Notes about failures or anomalies
+- date/time,
+- git commit hash,
+- command used,
+- dataset and split,
+- GPU and runtime,
+- key hyperparameters,
+- final metrics,
+- notes about failures or anomalies.
 
-## 5) Deliverable Checklist
+## 5. Deliverable Checklist
 
-- [ ] EMNLP-format PDF includes all required sections
-- [ ] Related work has at least 8 references
-- [ ] Replication result table: paper vs ours
-- [ ] Extension and future-work section is non-trivial
-- [ ] Public GitHub repository with setup + run steps
-- [ ] `results/` contains logs and sample outputs
+- [x] EMNLP-format paper draft includes required sections
+- [x] Related work has at least eight references
+- [x] Replication result table included
+- [x] Extension and future-work section included
+- [x] Stratified extension script included
+- [ ] Public GitHub repository finalized
 - [ ] Demo video recorded and uploaded
-- [ ] Syllabus-required integrity / disclosure (if any) added to paper

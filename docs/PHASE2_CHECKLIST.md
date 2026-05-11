@@ -1,3 +1,34 @@
+# Phase 2 Finish Line
+
+Use this checklist before submitting the paper, GitHub repository, and demo video.
+
+## Completed
+
+- [x] Full POPE evaluation completed on 9,000 examples.
+- [x] Primary metric reported: `pope_accuracy = 0.8788`.
+- [x] Secondary metric reported: `pope_f1_score = 0.8666`.
+- [x] Results artifacts documented in `docs/RESULTS_ARTIFACTS.md`.
+- [x] Paper comparison explains that Li et al. (2024) does not provide a POPE row for `lmms-lab/llama3-llava-next-8b`.
+- [x] Stratified POPE extension implemented in `scripts/pope_stratified_report.py`.
+- [x] Stratified results documented in `README.md` and `docs/EXTENSION_PLAN.md`.
+- [x] Qualitative error analysis documented in `docs/ANALYSIS_POPE.md`.
+- [x] Team names added to `README.md`.
+
+## Remaining Submission Items
+
+- [ ] Push final repository to public GitHub.
+- [ ] Record 3-5 minute demo video.
+- [ ] Submit final EMNLP/ACL-style PDF.
+- [ ] Add final GitHub URL to the paper or submission form if required.
+
+## Demo Video Outline
+
+1. Show repository structure and README.
+2. Show POPE result table.
+3. Open the saved results JSON and point to `pope_accuracy`.
+4. Show `scripts/pope_stratified_report.py`.
+5. Show the stratified extension table.
+6. Close with the GitHub URL.
 # Phase 2 — finish line (rubric map)
 
 Use this before you start the EMNLP PDF. Paper writing comes **after** these boxes are checked.
@@ -7,7 +38,7 @@ Use this before you start the EMNLP PDF. Paper writing comes **after** these box
 1. **Names + repo hygiene** — Put **real team names** in `README.md`. Run `git status`; commit everything you want graded (no `.venv/`, no HF tokens). Optionally commit `pope_run_artifacts.zip` if the course allows (or upload to Drive and link in README).
 2. **Public GitHub** — Create the repo, push, add the **URL** to your report cover page / submission form.
 3. **Demo video (5–10 min)** — Suggested flow: show repo → `README` results table → open `20260509_172606_results.json` and read `pope_accuracy` → mention `pope_run_artifacts.zip` → 1–2 minutes on extension (stratified POPE in `docs/EXTENSION_PLAN.md`) → optional: run `pope_list_errors.py` on the jsonl from the zip.
-4. **EMNLP-style PDF (last)** — Use the section map below; pull numbers only from your artifacts and cite Li et al. honestly.
+4. **EMNLP-style PDF (last)** — Use the section map below; pull numbers only from your artifacts and cite Li et al. accurately.
 
 ### PDF section map (course table → your sources)
 
@@ -22,7 +53,7 @@ Use this before you start the EMNLP PDF. Paper writing comes **after** these box
 ## Replication fidelity (~15 pts)
 
 - [x] Baseline POPE run completed (9000 effective samples; see `docs/RESULTS_ARTIFACTS.md`).
-- [x] **Paper comparison:** **`README.md`** documents that Li et al. (2024) has **no POPE row** for `lmms-lab/llama3-llava-next-8b` (do not invent a table match).
+- [x] **Paper comparison:** **`README.md`** documents that Li et al. (2024) has **no POPE row** for `lmms-lab/llama3-llava-next-8b` (no direct table match).
 - [x] **Gap paragraph** drafted — see **`README.md` → “Replication gap / comparability”** and **`docs/RESULTS_ARTIFACTS.md`**.
 
 ## Extension plan quality (~20 pts)

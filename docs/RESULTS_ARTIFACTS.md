@@ -25,10 +25,10 @@ Per-example log:
 
 ## What to cite vs paper
 
-**Honest comparison:** Li et al. (2024) does **not** publish a POPE table row for **`lmms-lab/llama3-llava-next-8b`**. Their main results focus on **LLaVA-OneVision** (e.g. Qwen-2 variants). For the course PDF:
+**Comparison note:** Li et al. (2024) does **not** publish a POPE table row for **`lmms-lab/llama3-llava-next-8b`**. Their main results focus on **LLaVA-OneVision** (e.g. Qwen-2 variants). For the course PDF:
 
 - Report **`pope_accuracy` ≈ 0.8788** as **your** `lmms-eval` baseline for this checkpoint.
-- Cite Li et al. for **method lineage** and **task motivation**, not for a fake numeric match.
+- Cite Li et al. for **method lineage** and **task motivation**, not as a direct numeric baseline for this checkpoint.
 - Summarize **comparability** (same HF ID, POPE split, toolkit, commits) in the Replication section—see **`README.md` → “Replication gap / comparability”.**
 - If you discover an **official** POPE number for this exact release later, add it with a link; otherwise keep the caveat explicit.
 
